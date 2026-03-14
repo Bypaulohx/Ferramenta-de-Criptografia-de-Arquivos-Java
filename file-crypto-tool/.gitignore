@@ -1,0 +1,7 @@
+/target
+/.idea
+.vscode
+keys/
+docs/screenshots/*
+frontend/node_modules
+frontend/build
