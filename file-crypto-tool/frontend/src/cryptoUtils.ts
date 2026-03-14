@@ -22,26 +22,26 @@ export async function gerarParChavesRSA(tamanhoChave: number = 3072): Promise<{ 
 }
 
 // Exporta chave pública para PEM
-export async function exportPublicKeyToPem(publicKey: CryptoKey): Promise<string> {
-  const exported = await crypto.subtle.exportKey('spki', publicKey);
-  const exportedAsBase64 = btoa(String.fromCharCode(...Array.from(new Uint8Array(exported))));
-  return `-----BEGIN PUBLIC KEY-----\n${exportedAsBase64.match(/.{1,64}/g)?.join('\n')}\n-----END PUBLIC KEY-----`;
+export async function exportarChavePublicaParaPem(chavePublica: CryptoKey): Promise<string> {
+  const exportada = await crypto.subtle.exportKey('spki', chavePublica);
+  const exportadaComoBase64 = btoa(String.fromCharCode(...Array.from(new Uint8Array(exportada))));
+  return `-----BEGIN PUBLIC KEY-----\n${exportadaComoBase64.match(/.{1,64}/g)?.join('\n')}\n-----END PUBLIC KEY-----`;
 }
 
 // Exporta chave privada para PEM
-export async function exportPrivateKeyToPem(privateKey: CryptoKey): Promise<string> {
-  const exported = await crypto.subtle.exportKey('pkcs8', privateKey);
-  const exportedAsBase64 = btoa(String.fromCharCode(...new Uint8Array(exported)));
-  return `-----BEGIN PRIVATE KEY-----\n${exportedAsBase64.match(/.{1,64}/g)?.join('\n')}\n-----END PRIVATE KEY-----`;
+export async function exportarChavePrivadaParaPem(chavePrivada: CryptoKey): Promise<string> {
+  const exportada = await crypto.subtle.exportKey('pkcs8', chavePrivada);
+  const exportadaComoBase64 = btoa(String.fromCharCode(...Array.from(new Uint8Array(exportada))));
+  return `-----BEGIN PRIVATE KEY-----\n${exportadaComoBase64.match(/.{1,64}/g)?.join('\n')}\n-----END PRIVATE KEY-----`;
 }
 
 // Importa chave pública de PEM
-export async function importPublicKeyFromPem(pem: string): Promise<CryptoKey> {
-  const pemContents = pem.replace(/-----BEGIN PUBLIC KEY-----/, '').replace(/-----END PUBLIC KEY-----/, '').replace(/\s/g, '');
-  const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+export async function importarChavePublicaDePem(pem: string): Promise<CryptoKey> {
+  const conteudoPem = pem.replace(/-----BEGIN PUBLIC KEY-----/, '').replace(/-----END PUBLIC KEY-----/, '').replace(/\s/g, '');
+  const binarioDer = Uint8Array.from(atob(conteudoPem), c => c.charCodeAt(0));
   return crypto.subtle.importKey(
     'spki',
-    binaryDer,
+    binarioDer,
     {
       name: 'RSA-OAEP',
       hash: 'SHA-256',
@@ -52,12 +52,12 @@ export async function importPublicKeyFromPem(pem: string): Promise<CryptoKey> {
 }
 
 // Importa chave privada de PEM
-export async function importPrivateKeyFromPem(pem: string): Promise<CryptoKey> {
-  const pemContents = pem.replace(/-----BEGIN PRIVATE KEY-----/, '').replace(/-----END PRIVATE KEY-----/, '').replace(/\s/g, '');
-  const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+export async function importarChavePrivadaDePem(pem: string): Promise<CryptoKey> {
+  const conteudoPem = pem.replace(/-----BEGIN PRIVATE KEY-----/, '').replace(/-----END PRIVATE KEY-----/, '').replace(/\s/g, '');
+  const binarioDer = Uint8Array.from(atob(conteudoPem), c => c.charCodeAt(0));
   return crypto.subtle.importKey(
     'pkcs8',
-    binaryDer,
+    binarioDer,
     {
       name: 'RSA-OAEP',
       hash: 'SHA-256',
@@ -67,12 +67,12 @@ export async function importPrivateKeyFromPem(pem: string): Promise<CryptoKey> {
   );
 }
 
-// Encripta um arquivo
-export async function encryptFile(file: File, publicKey: CryptoKey): Promise<EncryptedData> {
-  const fileData = await file.arrayBuffer();
+// Criptografa um arquivo
+export async function criptografarArquivo(arquivo: File, chavePublica: CryptoKey): Promise<DadosCriptografados> {
+  const dadosArquivo = await arquivo.arrayBuffer();
 
   // Gera chave AES
-  const aesKey = await crypto.subtle.generateKey(
+  const chaveAes = await crypto.subtle.generateKey(
     {
       name: 'AES-GCM',
       length: 256,
@@ -84,21 +84,21 @@ export async function encryptFile(file: File, publicKey: CryptoKey): Promise<Enc
   // Gera IV
   const iv = crypto.getRandomValues(new Uint8Array(12));
 
-  // Encripta com AES-GCM
-  const encrypted = await crypto.subtle.encrypt(
+  // Criptografa com AES-GCM
+  const criptografado = await crypto.subtle.encrypt(
     {
       name: 'AES-GCM',
       iv: iv,
     },
-    aesKey,
-    fileData
+    chaveAes,
+    dadosArquivo
   );
 
-  // Wrap da chave AES com RSA
-  const wrappedKey = await crypto.subtle.wrapKey(
+  // Envolve a chave AES com RSA
+  const chaveEnvolvida = await crypto.subtle.wrapKey(
     'raw',
-    aesKey,
-    publicKey,
+    chaveAes,
+    chavePublica,
     {
       name: 'RSA-OAEP',
       hash: 'SHA-256',
@@ -106,20 +106,20 @@ export async function encryptFile(file: File, publicKey: CryptoKey): Promise<Enc
   );
 
   return {
-    wrappedKey: btoa(String.fromCharCode(...Array.from(new Uint8Array(wrappedKey)))),
+    chaveEnvolvida: btoa(String.fromCharCode(...Array.from(new Uint8Array(chaveEnvolvida)))),
     iv: btoa(String.fromCharCode(...Array.from(new Uint8Array(iv)))),
-    ciphertext: btoa(String.fromCharCode(...Array.from(new Uint8Array(encrypted)))),
+    textoCifrado: btoa(String.fromCharCode(...Array.from(new Uint8Array(criptografado)))),
   };
 }
 
-// Decripta um arquivo
-export async function decryptFile(encryptedData: EncryptedData, privateKey: CryptoKey): Promise<ArrayBuffer> {
-  // Unwrap da chave AES
-  const wrappedKey = Uint8Array.from(atob(encryptedData.wrappedKey), c => c.charCodeAt(0));
-  const aesKey = await crypto.subtle.unwrapKey(
+// Descriptografa um arquivo
+export async function descriptografarArquivo(dadosCriptografados: DadosCriptografados, chavePrivada: CryptoKey): Promise<ArrayBuffer> {
+  // Desenvolve a chave AES
+  const chaveEnvolvida = Uint8Array.from(atob(dadosCriptografados.chaveEnvolvida), c => c.charCodeAt(0));
+  const chaveAes = await crypto.subtle.unwrapKey(
     'raw',
-    wrappedKey,
-    privateKey,
+    chaveEnvolvida,
+    chavePrivada,
     {
       name: 'RSA-OAEP',
       hash: 'SHA-256',
@@ -132,39 +132,39 @@ export async function decryptFile(encryptedData: EncryptedData, privateKey: Cryp
     ['decrypt']
   );
 
-  // Decripta com AES-GCM
-  const iv = Uint8Array.from(atob(encryptedData.iv), c => c.charCodeAt(0));
-  const ciphertext = Uint8Array.from(atob(encryptedData.ciphertext), c => c.charCodeAt(0));
+  // Descriptografa com AES-GCM
+  const iv = Uint8Array.from(atob(dadosCriptografados.iv), c => c.charCodeAt(0));
+  const textoCifrado = Uint8Array.from(atob(dadosCriptografados.textoCifrado), c => c.charCodeAt(0));
 
-  const decrypted = await crypto.subtle.decrypt(
+  const descriptografado = await crypto.subtle.decrypt(
     {
       name: 'AES-GCM',
       iv: iv,
     },
-    aesKey,
-    ciphertext
+    chaveAes,
+    textoCifrado
   );
 
-  return decrypted;
+  return descriptografado;
 }
 
-// Converte EncryptedData para JSON string
-export function encryptedDataToJson(data: EncryptedData): string {
-  return JSON.stringify(data, null, 2);
+// Converte DadosCriptografados para string JSON
+export function dadosCriptografadosParaJson(dados: DadosCriptografados): string {
+  return JSON.stringify(dados, null, 2);
 }
 
-// Converte JSON string para EncryptedData
-export function jsonToEncryptedData(json: string): EncryptedData {
+// Converte string JSON para DadosCriptografados
+export function jsonParaDadosCriptografados(json: string): DadosCriptografados {
   return JSON.parse(json);
 }
 
 // Download de arquivo
-export function downloadFile(data: ArrayBuffer | string, filename: string, mimeType: string = 'application/octet-stream') {
-  const blob = new Blob([data], { type: mimeType });
+export function baixarArquivo(dados: ArrayBuffer | string, nomeArquivo: string, tipoMime: string = 'application/octet-stream') {
+  const blob = new Blob([dados], { type: tipoMime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = nomeArquivo;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -172,12 +172,12 @@ export function downloadFile(data: ArrayBuffer | string, filename: string, mimeT
 }
 
 // Download de texto (PEM)
-export function downloadText(text: string, filename: string) {
-  const blob = new Blob([text], { type: 'text/plain' });
+export function baixarTexto(texto: string, nomeArquivo: string) {
+  const blob = new Blob([texto], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filename;
+  a.download = nomeArquivo;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
