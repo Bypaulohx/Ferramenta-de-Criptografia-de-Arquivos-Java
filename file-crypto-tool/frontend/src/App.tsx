@@ -34,8 +34,8 @@ function App() {
     setGenerating(true);
     try {
       const parChaves = await gerarParChavesRSA(keySize);
-      const pemPublica = await exportarChavePublicaParaPem(parChaves.chavePublica);
-      const pemPrivada = await exportarChavePrivadaParaPem(parChaves.chavePrivada);
+      const pemPublica = await exportarChavePublicaParaPem(parChaves.publicKey);
+      const pemPrivada = await exportarChavePrivadaParaPem(parChaves.privateKey);
 
       baixarTexto(pemPublica, 'chave_publica.pem');
       baixarTexto(pemPrivada, 'chave_privada.pem');

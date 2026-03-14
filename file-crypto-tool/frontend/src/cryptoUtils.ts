@@ -7,7 +7,7 @@ export interface DadosCriptografados {
 }
 
 // Gera um par de chaves RSA
-export async function gerarParChavesRSA(tamanhoChave: number = 3072): Promise<{ chavePublica: CryptoKey; chavePrivada: CryptoKey }> {
+export async function gerarParChavesRSA(tamanhoChave: number = 3072): Promise<CryptoKeyPair> {
   const parChaves = await crypto.subtle.generateKey(
     {
       name: 'RSA-OAEP',
