@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import './App.css';
 import {
-  generateRSAKeyPair,
-  exportPublicKeyToPem,
-  exportPrivateKeyToPem,
-  importPublicKeyFromPem,
-  importPrivateKeyFromPem,
-  encryptFile,
-  decryptFile,
-  encryptedDataToJson,
-  jsonToEncryptedData,
-  downloadFile,
-  downloadText,
-  EncryptedData,
+  gerarParChavesRSA,
+  exportarChavePublicaParaPem,
+  exportarChavePrivadaParaPem,
+  importarChavePublicaDePem,
+  importarChavePrivadaDePem,
+  criptografarArquivo,
+  descriptografarArquivo,
+  dadosCriptografadosParaJson,
+  jsonParaDadosCriptografados,
+  baixarArquivo,
+  baixarTexto,
+  DadosCriptografados,
 } from './cryptoUtils';
 
 function App() {
@@ -33,14 +33,14 @@ function App() {
   const handleGenerateKeys = async () => {
     setGenerating(true);
     try {
-      const keyPair = await generateRSAKeyPair(keySize);
-      const publicPem = await exportPublicKeyToPem(keyPair.publicKey);
-      const privatePem = await exportPrivateKeyToPem(keyPair.privateKey);
+      const parChaves = await gerarParChavesRSA(keySize);
+      const pemPublica = await exportarChavePublicaParaPem(parChaves.chavePublica);
+      const pemPrivada = await exportarChavePrivadaParaPem(parChaves.chavePrivada);
 
-      downloadText(publicPem, 'public_key.pem');
-      downloadText(privatePem, 'private_key.pem');
+      baixarTexto(pemPublica, 'chave_publica.pem');
+      baixarTexto(pemPrivada, 'chave_privada.pem');
 
-      alert('Chaves geradas e baixadas!');
+      alert('Chaves geradas e baixadas com sucesso!');
     } catch (error) {
       alert('Erro ao gerar chaves: ' + error);
     }
@@ -55,14 +55,14 @@ function App() {
 
     setEncrypting(true);
     try {
-      const publicKey = await importPublicKeyFromPem(publicKeyPem);
-      const encrypted = await encryptFile(encryptFileInput, publicKey);
-      const json = encryptedDataToJson(encrypted);
+      const chavePublica = await importarChavePublicaDePem(publicKeyPem);
+      const criptografado = await criptografarArquivo(encryptFileInput, chavePublica);
+      const json = dadosCriptografadosParaJson(criptografado);
 
-      downloadFile(json, 'encrypted.json', 'application/json');
-      alert('Arquivo encriptado e baixado!');
+      baixarArquivo(json, 'arquivo_criptografado.json', 'application/json');
+      alert('Arquivo criptografado e baixado com sucesso!');
     } catch (error) {
-      alert('Erro ao encriptar: ' + error);
+      alert('Erro ao criptografar: ' + error);
     }
     setEncrypting(false);
   };
@@ -75,16 +75,16 @@ function App() {
 
     setDecrypting(true);
     try {
-      const fileContent = await decryptFileInput.text();
-      const encryptedData: EncryptedData = jsonToEncryptedData(fileContent);
-      const privateKey = await importPrivateKeyFromPem(privateKeyPem);
-      const decrypted = await decryptFile(encryptedData, privateKey);
+      const conteudoArquivo = await decryptFileInput.text();
+      const dadosCriptografados: DadosCriptografados = jsonParaDadosCriptografados(conteudoArquivo);
+      const chavePrivada = await importarChavePrivadaDePem(privateKeyPem);
+      const descriptografado = await descriptografarArquivo(dadosCriptografados, chavePrivada);
 
-      const originalName = decryptFileInput.name.replace('.json', '').replace('encrypted', 'decrypted');
-      downloadFile(decrypted, originalName);
-      alert('Arquivo decriptado e baixado!');
+      const nomeOriginal = decryptFileInput.name.replace('.json', '').replace('encrypted', 'descriptografado');
+      baixarArquivo(descriptografado, nomeOriginal);
+      alert('Arquivo descriptografado e baixado com sucesso!');
     } catch (error) {
-      alert('Erro ao decriptar: ' + error);
+      alert('Erro ao descriptografar: ' + error);
     }
     setDecrypting(false);
   };
@@ -107,13 +107,13 @@ function App() {
           className={activeTab === 'encrypt' ? 'active' : ''}
           onClick={() => setActiveTab('encrypt')}
         >
-          Encriptar
+          Criptografar
         </button>
         <button
           className={activeTab === 'decrypt' ? 'active' : ''}
           onClick={() => setActiveTab('decrypt')}
         >
-          Decriptar
+          Descriptografar
         </button>
       </div>
 
@@ -138,9 +138,9 @@ function App() {
 
         {activeTab === 'encrypt' && (
           <div>
-            <h2>Encriptar Arquivo</h2>
+            <h2>Criptografar Arquivo</h2>
             <label>
-              Arquivo a encriptar:
+              Arquivo a criptografar:
               <input
                 type="file"
                 onChange={(e) => setEncryptFileInput(e.target.files?.[0] || null)}
@@ -159,14 +159,14 @@ function App() {
             </label>
             <br />
             <button onClick={handleEncrypt} disabled={encrypting}>
-              {encrypting ? 'Encriptando...' : 'Encriptar e Baixar'}
+              {encrypting ? 'Criptografando...' : 'Criptografar e Baixar'}
             </button>
           </div>
         )}
 
         {activeTab === 'decrypt' && (
           <div>
-            <h2>Decriptar Arquivo</h2>
+            <h2>Descriptografar Arquivo</h2>
             <label>
               Arquivo criptografado (.json):
               <input
@@ -188,7 +188,7 @@ function App() {
             </label>
             <br />
             <button onClick={handleDecrypt} disabled={decrypting}>
-              {decrypting ? 'Decriptando...' : 'Decriptar e Baixar'}
+              {decrypting ? 'Descriptografando...' : 'Descriptografar e Baixar'}
             </button>
           </div>
         )}

@@ -1,24 +1,24 @@
 // cryptoUtils.ts - Implementação da lógica de criptografia usando Web Crypto API
 
-export interface EncryptedData {
-  wrappedKey: string;
+export interface DadosCriptografados {
+  chaveEnvolvida: string;
   iv: string;
-  ciphertext: string;
+  textoCifrado: string;
 }
 
 // Gera um par de chaves RSA
-export async function generateRSAKeyPair(keySize: number = 3072): Promise<{ publicKey: CryptoKey; privateKey: CryptoKey }> {
-  const keyPair = await crypto.subtle.generateKey(
+export async function gerarParChavesRSA(tamanhoChave: number = 3072): Promise<{ chavePublica: CryptoKey; chavePrivada: CryptoKey }> {
+  const parChaves = await crypto.subtle.generateKey(
     {
       name: 'RSA-OAEP',
-      modulusLength: keySize,
+      modulusLength: tamanhoChave,
       publicExponent: new Uint8Array([1, 0, 1]),
       hash: 'SHA-256',
     },
     true,
     ['encrypt', 'decrypt', 'wrapKey', 'unwrapKey']
   );
-  return keyPair;
+  return parChaves;
 }
 
 // Exporta chave pública para PEM
